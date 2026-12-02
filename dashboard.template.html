@@ -97,6 +97,7 @@ input[type=range]{width:100%;accent-color:var(--signal)}
   background-size:44px 44px;
 }
 .leaflet-container{background:transparent;font-family:var(--mono)}
+.leaflet-tile-pane{filter:grayscale(1) contrast(.82) brightness(1.08)}
 .tilewarn{
   position:absolute;left:12px;bottom:12px;z-index:600;display:none;
   background:var(--panel);border:1px solid var(--warn);border-left-width:3px;
@@ -318,11 +319,19 @@ const fmt = (iso, city) => {
 /* ---------------------------------------------------------------- map */
 const map = L.map("map",{zoomControl:false,attributionControl:false}).setView([48.5,0.4],5);
 L.control.zoom({position:"topright"}).addTo(map);
+// OpenStreetMap's tile policy requires visible attribution.
+L.control.attribution({position:"bottomright", prefix:false}).addTo(map);
 const mapEl = document.getElementById("map");
 
 let tileOk = false;
-const tiles = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-  {maxZoom:19, subdomains:"abcd"});
+/* OpenStreetMap's own tiles: no API key, unlike CARTO's basemaps, which started
+   watermarking keyless requests with "API KEY REQUIRED". Greyed in CSS (.leaflet-tile-pane)
+   so the event markers stay the only colour on the map. Usage policy:
+   https://operations.osmfoundation.org/policies/tiles/ */
+const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom:19,
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+});
 tiles.on("tileload", () => { tileOk = true; mapEl.classList.remove("tiles-down"); });
 tiles.on("tileerror", () => { if(!tileOk) mapEl.classList.add("tiles-down"); });
 tiles.addTo(map);
